@@ -58,6 +58,18 @@ python -m meraki_mcp
 
 The server listens on `http://127.0.0.1:8000/mcp` by default.
 
+## Docker
+
+A simple container image is available via [`Dockerfile`](./Dockerfile).
+
+When this service is run through the compose stack in [`../meraki-demo/docker-compose.yml`](../meraki-demo/docker-compose.yml), Docker overrides:
+
+- `MERAKI_HTTP_HOST=0.0.0.0`
+- `MERAKI_HTTP_PORT=8000`
+
+That lets the demo backend reach the MCP server at `http://meraki-mcp:8000/mcp` over the internal Docker network without exposing the MCP service publicly.
+When the MCP server binds to a non-local host like `0.0.0.0`, the local-only DNS rebinding protection is disabled so Docker-internal `Host: meraki-mcp:8000` requests are accepted.
+
 ## Checks
 
 ```bash

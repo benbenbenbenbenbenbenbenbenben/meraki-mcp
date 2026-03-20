@@ -5,7 +5,9 @@ from contextlib import asynccontextmanager
 
 from mcp.server.fastmcp import Context, FastMCP
 from mcp.server.session import ServerSession
+from mcp.server.transport_security import TransportSecuritySettings
 
+from meraki_mcp.config import AppConfig
 from meraki_mcp.meraki_client import OrganizationSelection
 from meraki_mcp.response import ToolResponse
 from meraki_mcp.tool_support import (
@@ -28,16 +30,27 @@ async def app_lifespan(server: FastMCP) -> AsyncIterator[dict[str, AppContext]]:
     yield {"app_context": build_app_context()}
 
 
+def _transport_security_for_config(config: AppConfig) -> TransportSecuritySettings | None:
+    if config.http_host in {"127.0.0.1", "localhost", "::1"}:
+        return None
+
+    return TransportSecuritySettings(enable_dns_rebinding_protection=False)
+
+
 def create_server() -> FastMCP:
+    config = AppConfig.from_env()
     mcp = FastMCP(
         name="Context-Optimized Meraki MCP",
         instructions=(
             "Use these tools for compact, structured Meraki troubleshooting data. "
             "Outputs are compressed and sanitized in demo mode."
         ),
+        host=config.http_host,
+        port=config.http_port,
         json_response=True,
         stateless_http=True,
         lifespan=app_lifespan,
+        transport_security=_transport_security_for_config(config),
     )
 
     register_discovery_tools(mcp)
